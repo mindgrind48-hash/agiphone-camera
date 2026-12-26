@@ -14,30 +14,39 @@ on:
         default: "false"
         type: string
 
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   build-test-package:
     name: Build, Test & Package AGiPhoneCamera.ipa
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify macOS runner, Xcode & iOS SDK
+      - name: Verify macOS runner, select newest Xcode & check iOS SDK
         run: |
           echo "=== System ==="
           sw_vers
           uname -m
-          echo "=== Xcode ==="
+          echo "=== Installed Xcode toolchains ==="
+          ls -d /Applications/Xcode*.app || true
+          NEWEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$NEWEST_XCODE" ]; then
+            echo "Selecting: $NEWEST_XCODE"
+            sudo xcode-select -s "$NEWEST_XCODE/Contents/Developer"
+          fi
+          echo "=== Selected Xcode ==="
           xcodebuild -version
           echo "=== SDKs ==="
           xcodebuild -showsdks
-          echo "=== Installed Xcode toolchains ==="
-          ls -d /Applications/Xcode*.app || true
           echo "=== Available iOS Simulators ==="
           xcrun simctl list devices available | grep -i iphone || true
 
@@ -141,7 +150,7 @@ jobs:
           Build Number: ${GITHUB_RUN_NUMBER}
           Commit SHA: ${GITHUB_SHA}
           Branch/Ref: ${GITHUB_REF_NAME}
-          Runner: xcode-27 (macOS arm64)
+          Runner: macos-26 (Apple Silicon arm64)
           Xcode: ${XCODE_VER}
           iOS SDK: ${SDK_VER}
           Minimum Deployment Target: iOS 26.0
