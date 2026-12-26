@@ -308,7 +308,7 @@ public final class AGCapabilityManager: @unchecked Sendable {
     private static func videoCapabilities(for device: AVCaptureDevice) -> [AGVideoFormatCapability] {
         var results: [AGVideoFormatCapability] = []
         for fmt in device.formats {
-            let desc = CMFormatDescriptionGetVideoDimensions(fmt.formatDescription)
+            let desc = CMVideoFormatDescriptionGetDimensions(fmt.formatDescription)
             let res: AGVideoResolution
             if desc.width >= 3840 {
                 res = .k4

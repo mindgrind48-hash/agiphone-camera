@@ -60,17 +60,17 @@ public final class AGCameraEngine: NSObject, ObservableObject {
     public let videoDataQueue = DispatchQueue(label: "com.mindgrind.agiphonecamera.videodata", qos: .userInteractive)
 
     // Frame consumer callback (for live preview, long exposure, panorama, video recording)
-    public var onVideoFrame: ((CVPixelBuffer, CMTime) -> Void)?
+    nonisolated(unsafe) public var onVideoFrame: ((CVPixelBuffer, CMTime) -> Void)?
     public var onAudioSample: ((CMSampleBuffer) -> Void)?
-    public var onDepthFrame: ((AVDepthData, CMTime) -> Void)?
+    nonisolated(unsafe) public var onDepthFrame: ((AVDepthData, CMTime) -> Void)?
 
     private var activeInput: AVCaptureDeviceInput?
     private var audioInput: AVCaptureDeviceInput?
     private var currentDevice: AVCaptureDevice?
     private var isConfigured = false
     private let histogramAnalyzer = AGMonitoringAnalyzer(binCount: 64)
-    private var frameCounter = 0
-    private var fpsWindowStart = CFAbsoluteTimeGetCurrent()
+    nonisolated(unsafe) private var frameCounter = 0
+    nonisolated(unsafe) private var fpsWindowStart = CFAbsoluteTimeGetCurrent()
     private var telemetryObservers: [NSKeyValueObservation] = []
     private var thermalObserver: NSObjectProtocol?
     private var targetExposureMode: AGExposureMode = .auto
@@ -632,7 +632,7 @@ public final class AGCameraEngine: NSObject, ObservableObject {
 
             var bestFormat: AVCaptureDevice.Format?
             for fmt in device.formats {
-                let dims = CMFormatDescriptionGetVideoDimensions(fmt.formatDescription)
+                let dims = CMVideoFormatDescriptionGetDimensions(fmt.formatDescription)
                 guard Int(dims.width) >= resolution.width && Int(dims.height) >= resolution.height else { continue }
                 let maxFPS = fmt.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 0
                 guard maxFPS >= Double(fps) else { continue }
