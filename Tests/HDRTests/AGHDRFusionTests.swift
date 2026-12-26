@@ -36,16 +36,24 @@ final class AGHDRFusionTests: XCTestCase {
     }
 
     func testGhostRejectionReducesMovingOutlierInfluence() {
-        let w = 8, h = 8
+        let w = 16, h = 16
         let count = w * h
-        // Uniform mid-grey scene (128), with a bright moving ghost object (250) in frame 2 only
+        // Static mid-grey scene (128), with a localized moving bright ghost object (250) in frame 2 only
         let f0 = makeSolid(count: count, val: 120)
         let f1 = makeSolid(count: count, val: 128)
-        let f2 = makeSolid(count: count, val: 250)
+        var f2 = makeSolid(count: count, val: 128)
+        for y in 2..<6 {
+            for x in 2..<6 {
+                let off = (y * w + x) * 4
+                f2[off] = 250; f2[off + 1] = 250; f2[off + 2] = 250
+            }
+        }
         var opts = AGHDRFusionOptions(level: .medium)
         opts.enableGhostRejection = true
         let withGhost = AGHDRFusionEngine.fuseRGBA8Buffers([f0, f1, f2], referenceIndex: 1, width: w, height: h, options: opts)
-        XCTAssertGreaterThan(withGhost.ghostRatio, 0.0)
+        XCTAssertGreaterThan(withGhost.ghostRatio, 0.0, "Localized moving ghost must be detected")
+        let ghostPx = Int(withGhost.bytes[(3 * w + 3) * 4])
+        XCTAssertLessThan(ghostPx, 150, "Rejected ghost pixel should remain near static reference luminance")
     }
 
     private func makeSolid(count: Int, val: UInt8) -> [UInt8] {

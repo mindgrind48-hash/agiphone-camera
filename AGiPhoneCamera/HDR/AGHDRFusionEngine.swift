@@ -137,6 +137,29 @@ public final class AGHDRFusionEngine: @unchecked Sendable {
         let twoSigma2 = 2.0 * options.wellExposedSigma * options.wellExposedSigma
         var ghostPixels = 0
 
+        // Estimate each frame's global exposure ratio relative to the reference frame via median sampling.
+        // Static objects scale uniformly with the frame exposure ratio; moving ghosts deviate sharply.
+        let sampleStride = max(1, count / 128)
+        var frameScales = [Double](repeating: 1.0, count: buffers.count)
+        for f in 0..<buffers.count where f != safeRef {
+            let buf = buffers[f]
+            var ratios: [Double] = []
+            var p = 0
+            while p < count {
+                let off = p * 4
+                let rLum = AGMath.luminance(r: Double(ref[off]) / 255.0, g: Double(ref[off + 1]) / 255.0, b: Double(ref[off + 2]) / 255.0)
+                let fLum = AGMath.luminance(r: Double(buf[off]) / 255.0, g: Double(buf[off + 1]) / 255.0, b: Double(buf[off + 2]) / 255.0)
+                if rLum > 0.08 && rLum < 0.90 && fLum > 0.05 && fLum < 0.95 {
+                    ratios.append(fLum / rLum)
+                }
+                p += sampleStride
+            }
+            if !ratios.isEmpty {
+                ratios.sort()
+                frameScales[f] = ratios[ratios.count / 2]
+            }
+        }
+
         for y in 0..<height {
             for x in 0..<width {
                 let p = y * width + x
@@ -181,13 +204,12 @@ public final class AGHDRFusionEngine: @unchecked Sendable {
 
                     var weight = max(wellExposed, 0.0005) * (0.85 + sat * 0.45) * (0.65 + localContrast * 1.4)
 
-                    // Ghost rejection for moving objects when luminance diverges sharply from exposure-adjusted ref
+                    // Ghost rejection for moving objects deviating from exposure-normalized reference luminance
                     if options.enableGhostRejection && f != safeRef {
-                        // Ignore normal exposure scaling when reference itself is clipped/crushed
-                        if refLuma > 0.08 && refLuma < 0.92 {
-                            let expectedRatio = lum / max(refLuma, 0.02)
-                            if expectedRatio > 3.8 || expectedRatio < 0.22 {
-                                weight *= 0.04
+                        if refLuma > 0.06 && refLuma < 0.94 {
+                            let predicted = AGMath.clamp(refLuma * frameScales[f], min: 0.0, max: 1.0)
+                            if abs(lum - predicted) > options.ghostThreshold {
+                                weight *= 0.02
                                 pixelRejected = true
                             }
                         }
