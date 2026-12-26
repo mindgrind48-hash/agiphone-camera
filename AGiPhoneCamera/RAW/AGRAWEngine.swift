@@ -114,7 +114,7 @@ public final class AGRAWEngine: @unchecked Sendable {
         let isoArr = exif?[kCGImagePropertyExifISOSpeedRatings as String] as? [Double]
         let shutter = exif?[kCGImagePropertyExifExposureTime as String] as? Double
         let fNum = exif?[kCGImagePropertyExifFNumber as String] as? Double
-        let focal = exif?[kCGImagePropertyExifFocalLengthIn35mmFilm as String] as? Double
+        let focal = exif?[kCGImagePropertyExifFocalLenIn35mmFilm as String] as? Double
             ?? exif?[kCGImagePropertyExifFocalLength as String] as? Double
 
         return AGRAWMetadataSummary(

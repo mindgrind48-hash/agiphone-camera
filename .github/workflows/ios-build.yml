@@ -2,7 +2,7 @@ name: AG iPhone Camera iOS Build
 
 on:
   push:
-    branches: [ main, development ]
+    branches: [ main ]
     tags: [ "v*" ]
   pull_request:
     branches: [ main ]
